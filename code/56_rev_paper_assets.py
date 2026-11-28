@@ -407,7 +407,7 @@ def main():
     put("KRefF", fdec(rs["pct_f"])); put("KRefNW", fdec(rs["pct_nw"])); put("KRefN", fint(rs["n"]))
     p_ = gifts[gifts["Unit"] == "Jean Pigozzi"]
     p19 = p_[p_["YearAcquired"] == 2019]
-    put("PNPeak", fint(len(p19)))
+    put("PNPeak", fint(len(p19))); put("PWorksPeak", fint(p19["Work"].nunique()))
     _p19c = cons[cons["rec"].isin(p19.index) & ~cons["placeholder"]]
     put("PPeakNArt", fint(_p19c["cid"].nunique()))
     put("PAlphabet", fint(p19["Title"].fillna("").str.contains("Alphabet B", case=False).sum()))
@@ -939,7 +939,7 @@ def main():
                 "{\\footnotesize\\setlength{\\tabcolsep}{3.2pt}\\begin{tabular}{@{}lrrrrrr@{}}\n\\toprule\n"
                 "\\multicolumn{7}{@{}l}{\\emph{(b) Non-Western share}} \\\\\n"
                 "Donor & " + head5 + " & Alt.\\ rule$^{b}$ \\\\\n\\midrule\n" + case_rows("nw") + "\n\\bottomrule\n\\end{tabular}}\n\\end{minipage}}\n"
-                "\\begin{tabnote}`New' counts artists new to the collection through the donor. Measures are defined in Section~\\ref{sec:data}. Gaps and contributions are in percentage points from unrounded shares, and `art.' divides each artist among donors in proportion to records. "
+                "\\begin{tabnote}`New' counts artists new to the collection through the donor. Measures are defined in Section~\\ref{sec:data}. Gaps and contributions are in percentage points from unrounded shares, and `Contrib.\\ art.' divides each artist among donors in proportion to records. "
                 "$^{a}$Fewer than half of the donor's records carry the code. "
                 "$^{b}$Contribution to the non-Western share of records when Eastern Europe and the former USSR count as Western (percentage points).\\end{tabnote}\n"
                 "\\label{tab:cases}\n\\end{table}\n")
@@ -1150,7 +1150,7 @@ def main():
                  "max_top_artist": "Largest artist share, volume rule (\\%)"}
     rows = [[thr_label.get(r["threshold"], tex_escape(r["threshold"])), fdec(r["value"], 1).rstrip("0").rstrip("."), "yes" if r["default"] else "",
              fint(r["anchors_own_pattern"]), fint(r["clean"]), fint(r["ambiguous"]), fint(r["unclassified"]), fint(r["types_populated"])] for _, r in typsens.iterrows()]
-    write_table("rev_supp_typology_sensitivity.tex", "Classification of the non-anchor units when one threshold is moved at a time.",
+    write_table("rev_supp_typology_sensitivity.tex", "Classification of the other large units when one threshold is moved at a time.",
                 ["Threshold", "Value", "Default", "Anchors kept", "One", "Several", "None", "Patterns used"], rows, r"p{0.36\textwidth}rlrrrrr",
                 "tab:s_typsens", size=r"\footnotesize")
     rows = [[fint(r["k"]), fdec(r["kmeans_silhouette"], 3), fdec(r["ward_silhouette"], 3), fdec(r["shuffled_mean"], 3),
@@ -1185,7 +1185,7 @@ def main():
                 rows, "lrrrrrrr", "tab:s_sizes")
     write_table("rev_supp_channels.tex", "The gift channel beside the other acquisition channels of the five departments, 1929--2024, with the female and non-Western shares (\\%) of records and of artists.",
                 ["Channel", "Records", "Female", "Non-W.", "Artists", "Female", "Non-W."], chan_rows, "lrrrrrr", "tab:s_channels",
-                note="Channels are read from the credit line, in this order. The gift channel is the sample of this section. `Purchases, funds, and exchanges' are the remaining credit lines that mention a purchase, a fund, an endowment, an exchange, or `acquired through' or `acquired from'. `Gifts naming no donor' are the remaining lines with a gift or bequest formula or the word anonymous. Artists are distinct constituents with at least one record in the channel, so an artist can appear in several rows. Shares are over coded records and coded artists. The Wikidata step of Section~\\ref{sec:s_origin} codes artists of the gift channel only.")
+                note="Channels are read from the credit line, in this order. The gift channel is the one defined in this section. `Purchases, funds, and exchanges' are the remaining credit lines that mention a purchase, a fund, an endowment, an exchange, or `acquired through' or `acquired from'. `Gifts naming no donor' are the remaining lines with a gift or bequest formula or the word anonymous. Artists are distinct constituents with at least one record in the channel, so an artist can appear in several rows. Shares are over coded records and coded artists. The Wikidata step of Section~\\ref{sec:s_origin} codes artists of the gift channel only.")
     lead = first.sort_values("new_nw", ascending=False).head(8)
     rows = [[tex_escape(u), fint(r["n_records"]), fint(r["new_artists"]), fint(r["new_nw"])] for u, r in lead.iterrows()]
     lead = first.sort_values("new_f", ascending=False).head(8)
