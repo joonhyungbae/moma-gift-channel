@@ -1273,9 +1273,16 @@ def main():
         f.write("{\\small\\begin{longtable}{@{}lrrrrrrr@{}}\n"
                 "\\caption{Donor units flagged by the comparison with random gifts of the same structure, under four designs.}\\label{tab:s_size_null}\\\\\n\\toprule\n"
                 " & \\multicolumn{2}{c}{Unadjusted} & \\multicolumn{3}{c}{Adjusted} & \\multicolumn{2}{c}{Cannot be flagged} \\\\\n"
-                "Design & Above & Below & Above & Below & Neither & Above & Below \\\\\n\\midrule\n")
-        for r in rows:
-            f.write((r if isinstance(r, str) else " & ".join(r) + r" \\") + "\n")
+                "Design & Above & Below & Above & Below & Neither & Above & Below \\\\\n\\midrule\n\\endfirsthead\n\\toprule\n"
+                " & \\multicolumn{2}{c}{Unadjusted} & \\multicolumn{3}{c}{Adjusted} & \\multicolumn{2}{c}{Cannot be flagged} \\\\\n"
+                "Design & Above & Below & Above & Below & Neither & Above & Below \\\\\n\\midrule\n\\endhead\n")
+        for i_, r in enumerate(rows):
+            nxt_is_title = i_ + 1 < len(rows) and isinstance(rows[i_ + 1], str) and "multicolumn" in rows[i_ + 1]
+            last = i_ + 1 == len(rows)
+            if isinstance(r, str):
+                f.write((r.replace(r" \\", r" \\*") if "multicolumn" in r else r) + "\n")
+            else:
+                f.write(" & ".join(r) + (r" \\" if (nxt_is_title or last or (i_ + 1 < len(rows) and isinstance(rows[i_ + 1], str))) else r" \\*") + "\n")
         f.write("\\bottomrule\n\\end{longtable}}\n"
                 "\\begin{tabnote}\\parfillskip=0pt plus 1fil\\relax `Unadjusted' counts units with a two-sided $p$ below 0.05, and `Adjusted' applies the Benjamini--Hochberg procedure at 5\\% across the units of one share. "
                 "A unit `cannot be flagged' in a direction when even the most extreme random gift in that direction (every maker drawing the same label) has an unadjusted $p$ of 0.05 or more. "
@@ -1322,6 +1329,8 @@ def main():
                 ["Measure", "Units", r"Spearman $\rho$", "Permutation $p$"], rows, "lrrr", "tab:s_assoc")
     rows = [[tex_escape(r["axis"]) if r["rank"] == 1 else "", fint(r["rank"]), tex_escape(r["unit"]) + (r"$^{\ast}$" if r["is_case"] else ""),
              fint(r["value"]) if float(r["value"]).is_integer() else fdec(r["value"]), fint(r["n"])] for _, r in sel.iterrows()]
+    _mx = sel.groupby("axis")["rank"].transform("max").to_numpy()
+    rows = [" & ".join(str(c) for c in r_) + (r" \\" if int(sel.iloc[i_]["rank"]) == int(_mx[i_]) else r" \\*") for i_, r_ in enumerate(rows)]
     write_table("rev_supp_selection.tex", "The five most extreme donor units on each selection axis (units with at least 100 records). $^{\\ast}$Selected case.",
                 ["Axis", "Rank", "Donor unit", "Value", "Records"], rows, r"p{0.3\textwidth}rp{0.42\textwidth}rr", "tab:s_selection",
                 size=r"\footnotesize", longtable=True)
