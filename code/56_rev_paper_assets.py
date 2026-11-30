@@ -71,7 +71,21 @@ def tex_escape(s):
     return s
 
 
-def write_table(name, caption, header, rows, align, label, note=None, size=r"\small", placement="ht", resize=False):
+def write_table(name, caption, header, rows, align, label, note=None, size=r"\small", placement="ht", resize=False, longtable=False):
+    if name.startswith("rev_supp_") and placement == "ht":
+        placement = "htbp"  # supplement floats may also go to the foot of a page
+    if longtable:  # a long supplement table set inline after its paragraph, breaking across pages
+        head = [r"\toprule", " & ".join(header) + r" \\", r"\midrule"]
+        body = [r"{" + (r"\footnotesize\setlength{\tabcolsep}{4pt}" if resize else size),
+                r"\begin{longtable}{" + align + "}", r"\caption{" + caption + r"}\label{" + label + r"}\\"] + head + [r"\endfirsthead"] + head + [r"\endhead"]
+        for r in rows:
+            body.append(r if isinstance(r, str) else " & ".join(str(c) for c in r) + r" \\")
+        body += [r"\bottomrule", r"\end{longtable}}"]
+        if note:
+            body.append(r"\begin{tabnote}" + note + r"\end{tabnote}")
+        with open(out(name), "w", encoding="utf-8") as f:
+            f.write("\n".join(body) + "\n")
+        return
     body = [r"\begin{table}[" + placement + "]", r"\centering", r"\tbl{" + caption + "}"]
     inner = [r"\begin{tabular}{" + align + "}", r"\toprule", " & ".join(header) + r" \\", r"\midrule"]
     for r in rows:
@@ -1138,22 +1152,38 @@ def main():
            "without collections": "Without named collections", "neither change": "Without either change",
            "without fund-led": "Without fund-led records", "MoMA nationality only": "MoMA nationality only",
            "Rothschild units merged": "Rothschild units merged", "with donor-funded purchases": "With donor-funded purchases"}
-    rows = [r"\multicolumn{7}{@{}l}{\emph{(a) Sample and shares (\%)}} \\"]
-    rows += [[lab[k], fint(r["records"]), fint(r["units"]), fdec(r["pct_f"]), fdec(r["pct_nw"]),
-              fdec(r["art_pct_f"]), fdec(r["art_pct_nw"])] for k, r in sd.iterrows()]
-    fmt3 = lambda a_, b_, c_: "--" if pd.isna(a_) else f"${a_:+.2f}$/${b_:+.2f}$/${c_:+.2f}$"
-    rows += [r"\midrule", r"\multicolumn{5}{@{}l}{\emph{(b) Contributions in points, record / work / artist}} \\",
-             r" & Six, NW rec. & Stern, NW & Rothschild, NW & Largest, F \\", r"\midrule"]
-    rows += [[lab[k], f"${r['six_contrib_nw']:+.2f}$", fmt3(r["stern_rn"], r["stern_wn"], r["stern_an"]),
-              fmt3(r["roth_rn"], r["roth_wn"], r["roth_an"]), fmt3(r["max_rf"], r["max_wf"], r["max_af"])] for k, r in sd.iterrows()]
-    write_table("rev_supp_sample_definitions.tex", "Main results under eight definitions of the gift channel.",
-                ["Definition", "Records", "Units", "F rec.", "NW rec.", "F art.", "NW art."], rows, "lrrrrrr",
-                "tab:s_sample_definitions", resize=True,
-                note="The main analysis includes credit lines that consist of a named collection and excludes records acquired "
-                     "by exchange of an earlier gift. Fund-led records open with a museum fund or purchase formula before the gift. "
-                     "`Six' is the six cases' joint contribution to the non-Western share of records. `Stern' and `Rothschild' give those units' "
-                     "contributions to the non-Western share, and `Largest, F' the largest single-unit contribution to the female share, "
-                     "each counted by record, by work, and by artist.")
+    def _sg(v):
+        return "--" if pd.isna(v) else f"${v:+.2f}$"
+    _a = [r"\begin{tabular}{@{}lrrrrrr@{}}", r"\toprule",
+          r" & & & \multicolumn{2}{c}{Female (\%)} & \multicolumn{2}{c}{Non-Western (\%)} \\",
+          r"\cmidrule(lr){4-5}\cmidrule(lr){6-7}",
+          r"(a) Definition & Records & Units & Records & Artists & Records & Artists \\", r"\midrule"]
+    _a += [" & ".join([lab[k], fint(r["records"]), fint(r["units"]), fdec(r["pct_f"]), fdec(r["art_pct_f"]),
+                       fdec(r["pct_nw"]), fdec(r["art_pct_nw"])]) + r" \\" for k, r in sd.iterrows()]
+    _a += [r"\bottomrule", r"\end{tabular}"]
+    _b = [r"\begin{tabular}{@{}lrrrrrrrrrrrr@{}}", r"\toprule",
+          r" & \multicolumn{6}{c}{Louis E.~Stern Collection} & \multicolumn{3}{c}{Rothschild Fdn.} & Others & \multicolumn{2}{c}{Largest} \\",
+          r"\cmidrule(lr){2-7}\cmidrule(lr){8-10}\cmidrule(lr){11-11}\cmidrule(lr){12-13}",
+          r" & \multicolumn{3}{c}{Female} & \multicolumn{3}{c}{Non-Western} & \multicolumn{3}{c}{Non-Western} & Either & \multicolumn{2}{c}{Female} \\",
+          r"\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}\cmidrule(lr){11-11}\cmidrule(lr){12-13}",
+          r"(b) Definition & R & W & A & R & W & A & R & W & A & R & W & A \\", r"\midrule"]
+    _b += [" & ".join([lab[k], _sg(r["stern_rf"]), _sg(r["stern_wf"]), _sg(r["stern_af"]),
+                       _sg(r["stern_rn"]), _sg(r["stern_wn"]), _sg(r["stern_an"]),
+                       _sg(r["roth_rn"]), _sg(r["roth_wn"]), _sg(r["roth_an"]),
+                       fdec(r["other_max_r"], 2), _sg(r["max_wf"]), _sg(r["max_af"])]) + r" \\" for k, r in sd.iterrows()]
+    _b += [r"\bottomrule", r"\end{tabular}"]
+    _note = ("The main analysis includes credit lines that consist of a named collection and excludes records acquired by exchange of an earlier gift. "
+             "Fund-led records open with a museum fund or purchase formula before the gift. "
+             "Panel (b) gives contributions in percentage points, counted by record (R), work (W), and artist (A). "
+             "`Others' is the largest contribution, in absolute value, of any unit other than the Stern Collection and the Rothschild Foundation to either share of records. "
+             "`Largest' is the largest contribution of any unit to the female share of works and of artists. "
+             "Without the named collections the Stern Collection is outside the gift channel (--).")
+    with open(out("rev_supp_sample_definitions.tex"), "w", encoding="utf-8") as f:
+        f.write("\n".join([r"\begin{table}[htbp]", r"\centering",
+                           r"\tbl{Main results under eight definitions of the gift channel.}",
+                           r"{\footnotesize\setlength{\tabcolsep}{3.5pt}" + "\n".join(_a) + r"\par\medskip" + "\n" + "\n".join(_b) + "}",
+                           r"\begin{tabnote}\parfillskip=0pt plus 1fil\relax " + _note + r"\end{tabnote}",
+                           r"\label{tab:s_sample_definitions}", r"\end{table}"]) + "\n")
 
     # S: Rockefeller.
     rows = [[tex_escape(pn), fint(r["n"]), fint(r["n_artists"]), f"{int(r['era_start'])}--{int(r['era_end'])}",
@@ -1175,7 +1205,7 @@ def main():
              fint(r["anchors_own_pattern"]), fint(r["clean"]), fint(r["ambiguous"]), fint(r["unclassified"]), fint(r["types_populated"])] for _, r in typsens.iterrows()]
     write_table("rev_supp_typology_sensitivity.tex", "Classification of the other large units when one threshold is moved at a time.",
                 ["Threshold", "Value", "Default", "Anchors kept", "One", "Several", "None", "Patterns used"], rows, r"p{0.36\textwidth}rlrrrrr",
-                "tab:s_typsens", size=r"\footnotesize")
+                "tab:s_typsens", size=r"\footnotesize", longtable=True)
     rows = [[fint(r["k"]), fdec(r["kmeans_silhouette"], 3), fdec(r["ward_silhouette"], 3), fdec(r["shuffled_mean"], 3),
              fdec(r["shuffled_p95"], 3), fint(r["kmeans_smallest_cluster"])] for _, r in clus.iterrows()]
     write_table("rev_supp_clustering.tex", "Cluster structure of the donor feature space.",
@@ -1240,18 +1270,17 @@ def main():
             rows.append([design_label[r.design], fint(r.raw_up), fint(r.raw_down), fint(r.bh_up), fint(r.bh_down),
                          fint(r.units - r.bh_up - r.bh_down), fint(r.cannot_flag_up), fint(r.cannot_flag_down)])
     with open(out("rev_supp_size_null.tex"), "w", encoding="utf-8") as f:
-        f.write("\\begin{table}[ht]\n\\centering\n"
-                "\\tbl{Donor units flagged by the comparison with random gifts of the same structure, under four designs.}\n"
-                "{\\small\\begin{tabular}{@{}lrrrrrrr@{}}\n\\toprule\n"
+        f.write("{\\small\\begin{longtable}{@{}lrrrrrrr@{}}\n"
+                "\\caption{Donor units flagged by the comparison with random gifts of the same structure, under four designs.}\\label{tab:s_size_null}\\\\\n\\toprule\n"
                 " & \\multicolumn{2}{c}{Unadjusted} & \\multicolumn{3}{c}{Adjusted} & \\multicolumn{2}{c}{Cannot be flagged} \\\\\n"
                 "Design & Above & Below & Above & Below & Neither & Above & Below \\\\\n\\midrule\n")
         for r in rows:
             f.write((r if isinstance(r, str) else " & ".join(r) + r" \\") + "\n")
-        f.write("\\bottomrule\n\\end{tabular}}\n"
+        f.write("\\bottomrule\n\\end{longtable}}\n"
                 "\\begin{tabnote}\\parfillskip=0pt plus 1fil\\relax `Unadjusted' counts units with a two-sided $p$ below 0.05, and `Adjusted' applies the Benjamini--Hochberg procedure at 5\\% across the units of one share. "
                 "A unit `cannot be flagged' in a direction when even the most extreme random gift in that direction (every maker drawing the same label) has an unadjusted $p$ of 0.05 or more. "
                 "The record draw gives each maker the label of a record drawn from other donors' gifts and the artist draw the label of a maker drawn from them, "
-                "matched to department and decade or pooled over the channel.\\end{tabnote}\n\\label{tab:s_size_null}\n\\end{table}\n")
+                "matched to department and decade or pooled over the channel.\\end{tabnote}\n")
     def flag_symbols(r):
         out_ = []
         for d_ in NULL_DESIGNS:
@@ -1295,7 +1324,7 @@ def main():
              fint(r["value"]) if float(r["value"]).is_integer() else fdec(r["value"]), fint(r["n"])] for _, r in sel.iterrows()]
     write_table("rev_supp_selection.tex", "The five most extreme donor units on each selection axis (units with at least 100 records). $^{\\ast}$Selected case.",
                 ["Axis", "Rank", "Donor unit", "Value", "Records"], rows, r"p{0.3\textwidth}rp{0.42\textwidth}rr", "tab:s_selection",
-                size=r"\footnotesize")
+                size=r"\footnotesize", longtable=True)
 
     # =============================================================== figures
     # Figure 1: volume versus gap, all units with 30+ coded records.
