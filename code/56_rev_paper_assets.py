@@ -289,6 +289,8 @@ def main():
     put("MaxWorkFArtAll", fdec(_sd[["max_wf", "max_af"]].abs().max().max(), 2))
     put("RothMinAll", fdec(_sd[["roth_rn", "roth_wn", "roth_an"]].min().min(), 2))
     put("SternWorkArtMaxAll", fdec(_sd[["stern_wf", "stern_af", "stern_wn", "stern_an"]].abs().max().max(), 2))
+    assert _sd[["stern_wf", "stern_af", "stern_wn", "stern_an"]].abs().max().max() < 1 / 3  # abstract: 'under a third of a point'
+    assert _sd[["roth_rn", "roth_wn", "roth_an"]].min().min() > 1  # abstract: 'more than one point at every count'
     assert (_sd[["max_wf", "max_af"]].abs() < 1).all().all()        # no gift moves the female share by one point at the work or artist count
     assert (_sd[["roth_rn", "roth_wn", "roth_an"]] > 1).all().all()  # the Rothschild gift moves the non-Western share by more than one point at every count
     assert (_sd[["stern_wf", "stern_af", "stern_wn", "stern_an"]].abs().fillna(0) < 0.3).all().all()  # Stern nearly vanishes at work and artist counts
@@ -676,6 +678,20 @@ def main():
     nw_ee, ov_ee = (o_ee == "Non-Western").astype(float), o_ee.notna().astype(float)
     put("SixArtConNWEE", fsigned(frac_artist_contribution(AT, fr6, nw=nw_ee, ov=ov_ee)[1]))
     put("JArtConNWEE", fsigned(frac_artist_contribution(AT, frj, nw=nw_ee, ov=ov_ee)[1]))
+    # Abstract: under the rule that counts Eastern Europe as Western the Rothschild gift's rise in the
+    # non-Western share disappears at every count (records, works, artists).
+    from coding import origin_record
+    _o_ee = gifts["Nationality"].apply(lambda v: origin_record(v, "east_europe_western"))
+    _gw = pd.DataFrame({"Work": gifts["Work"], "Unit": gifts["Unit"], "nw": (_o_ee == "Non-Western").astype(int),
+                        "ov": _o_ee.isin(["Western", "Non-Western"]).astype(int)})
+    _ww = _gw.groupby("Work").agg(nw=("nw", "sum"), ov=("ov", "sum"), Unit=("Unit", lambda x: x.value_counts().index[0]))
+    _ww["NW"] = ((_ww["ov"] > 0) & (_ww["nw"] == _ww["ov"])).astype(int)
+    _ww["OV"] = ((_ww["ov"] > 0) & ((_ww["nw"] == _ww["ov"]) | (_ww["nw"] == 0))).astype(int)
+    _wr = _ww[_ww["Unit"] != "Judith Rothschild Foundation"]
+    _jw_ee = pct(_ww["NW"].sum(), _ww["OV"].sum()) - pct(_wr["NW"].sum(), _wr["OV"].sum())
+    put("JWorkConNWEE", fsigned(_jw_ee))
+    assert schemes.loc[ee, "Judith Rothschild Foundation | contribution_pp"] <= 0 and _jw_ee <= 0 \
+        and frac_artist_contribution(AT, frj, nw=nw_ee, ov=ov_ee)[1] <= 0
     # Nationality filled from Wikidata (01_data_preprocessing.py, 59_rev_wikidata_origin.py)
     _wd = pd.read_csv(os.path.join(PROJECT_ROOT, "data", "wikidata_origin_cache.csv"), dtype={"cid": str})
     _filled = _wd[(_wd["status"] == "matched") & _wd["nationality_term"].notna()]
