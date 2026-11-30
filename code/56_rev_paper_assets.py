@@ -82,7 +82,7 @@ def write_table(name, caption, header, rows, align, label, note=None, size=r"\sm
         size = r"\footnotesize\setlength{\tabcolsep}{4pt}"
     body.append("{" + size + block + "}")
     if note:
-        body.append(r"\begin{tabnote}" + note + r"\end{tabnote}")
+        body.append(r"\begin{tabnote}\parfillskip=0pt plus 1fil\relax " + note + r"\end{tabnote}")
     body.append(r"\label{" + label + "}")
     body.append(r"\end{table}")
     with open(out(name), "w", encoding="utf-8") as f:
@@ -258,14 +258,15 @@ def main():
                          "rn": _bb["contrib_nw"], "wn": _tw["work_contrib_nw"], "an": _ar["art_contrib_nw"]})
     _sel = _six[(_six.abs() >= 0.5).any(axis=1)].copy()
     _sel = _sel.reindex(_sel.abs().max(axis=1).sort_values(ascending=False).index)
-    _short = {"Judith Rothschild Foundation Contemporary Drawings Collection": "Rothschild Fdn.\\ Contemporary Drawings Coll.",
+    _short = {"Judith Rothschild Foundation Contemporary Drawings Collection": "Contemporary Drawings Collection",
               "Judith Rothschild Foundation": "Judith Rothschild Fdn.", "Louis E. Stern Collection": "Louis E.~Stern Collection",
               "Patricia Phelps de Cisneros": "Patricia Phelps de Cisneros"}
     trows_c = [[_short.get(u_, tex_escape(u_)), fint(_bb.loc[u_, "n"]), fint(_wu.loc[u_, "n_works"]), fint(_bb.loc[u_, "n_artists"])]
                + [csigned(r_[c_]) for c_ in ("rf", "wf", "af", "rn", "wn", "an")] for u_, r_ in _sel.iterrows()]
     write_table("rev_tab_counts.tex", "Donor units that contribute at least 0.5 point to the female or the non-Western share at any count, with their contributions in percentage points counted by record, by work, and by artist.",
-                ["Donor unit", "Records", "Works", "Artists", "F rec.", "F work", "F art.", "NW rec.", "NW work", "NW art."], trows_c,
-                "lrrrrrrrrr", "tab:counts", resize=True)
+                [" & & & & \\multicolumn{3}{c}{Female share} & \\multicolumn{3}{c}{Non-Western share} \\\\\n\\cmidrule(lr){5-7}\\cmidrule(lr){8-10}\nDonor unit",
+                 "Records", "Works", "Artists", "Record", "Work", "Artist", "Record", "Work", "Artist"], trows_c,
+                "@{}lrrrrrrrrr@{}", "tab:counts", size=r"\footnotesize\setlength{\tabcolsep}{3pt}")
     put("NBigMovers", fint(len(_sel)))
     # Section 5.2: gifts of many artists move the shares more as works or artists than as records.
     _cis, _cdc = _six.loc["Patricia Phelps de Cisneros"], _six.loc["Judith Rothschild Foundation Contemporary Drawings Collection"]
@@ -939,7 +940,7 @@ def main():
                 "{\\footnotesize\\setlength{\\tabcolsep}{3.2pt}\\begin{tabular}{@{}lrrrrrr@{}}\n\\toprule\n"
                 "\\multicolumn{7}{@{}l}{\\emph{(b) Non-Western share}} \\\\\n"
                 "Donor & " + head5 + " & Alt.\\ rule$^{b}$ \\\\\n\\midrule\n" + case_rows("nw") + "\n\\bottomrule\n\\end{tabular}}\n\\end{minipage}}\n"
-                "\\begin{tabnote}`New' counts artists new to the collection through the donor. Measures are defined in Section~\\ref{sec:data}. Gaps and contributions are in percentage points from unrounded shares, and `Contrib.\\ art.' divides each artist among donors in proportion to records. "
+                "\\begin{tabnote}\\parfillskip=0pt plus 1fil\\relax `New' counts artists new to the collection through the donor. Measures are defined in Section~\\ref{sec:data}. Gaps and contributions are in percentage points from unrounded shares, and `Contrib.\\ art.' divides each artist among donors in proportion to records. "
                 "$^{a}$Fewer than half of the donor's records carry the code. "
                 "$^{b}$Contribution to the non-Western share of records when Eastern Europe and the former USSR count as Western (percentage points).\\end{tabnote}\n"
                 "\\label{tab:cases}\n\\end{table}\n")
@@ -960,15 +961,15 @@ def main():
     trows = [
         trow("Gift records naming a donor", "gift_records", integer=True),
         trow("Donor units", "donor_units", integer=True),
-        trow("Units with at least 100 records", "units_100plus", integer=True),
+        trow("Large units", "units_100plus", integer=True),
         trow(r"Share of records held by the top 1\% of units (\%)", "top_1pct_share_of_records"),
         r"\midrule",
-        r"\multicolumn{4}{l}{\emph{Units with at least 100 records, number (\%)}} \\",
+        r"\multicolumn{4}{l}{\emph{Large units, number (\%)}} \\",
         nrow(r"More than 90\% of records in one year", "units_peak_year_over_90"),
         nrow(r"More than 90\% of records by one artist", "units_top_artist_over_90"),
     ]
     trows.append(r"\midrule")
-    trows.append(r"\multicolumn{4}{l}{\emph{Pattern rules of Table~\ref{tab:donor_type_taxonomy}, units with at least 100 records (at MoMA other than the six anchors)}} \\")
+    trows.append(r"\multicolumn{4}{l}{\emph{Pattern rules of Table~\ref{tab:donor_type_taxonomy}, large units}} \\")
     trows.append(["Units", fint(typsum["non-anchor units"]), fint(r13["units"]), fint(tate_rules.loc["Tate", "units"])])
     trows.append(["Matching exactly one pattern", fint(typsum["non-anchor clean"]), fint(r13["one pattern"]), fint(tate_rules.loc["Tate", "one pattern"])])
     trows.append(["Matching more than one pattern", fint(typsum["non-anchor ambiguous"]), fint(r13["several"]), fint(tate_rules.loc["Tate", "several"])])
@@ -977,7 +978,7 @@ def main():
     trows.append(["Matching no pattern", fint(typsum["non-anchor unclassified"]), fint(r13["none"]), fint(tate_rules.loc["Tate", "none"])])
     write_table("rev_tab_tate.tex", "Gift patterns at MoMA and at the Tate, with credit lines parsed by the same rules.",
                 ["", "MoMA", "MoMA, 1929--2013", "Tate"], trows, "lrrr", "tab:tate",
-                note="The middle column restricts MoMA to 1929--2013. "
+                note="Large units have at least 100 records, and at MoMA the pattern rows leave out the six anchors. The middle column restricts MoMA to 1929--2013. "
                      "Tate origin is coded from place of birth and MoMA origin from nationality, and the Tate's departments are coarser. "
                      "Tate credit lines that name an acquisition channel (for example the Turner Bequest) are excluded.")
 
@@ -1225,7 +1226,7 @@ def main():
         for r in rows:
             f.write((r if isinstance(r, str) else " & ".join(r) + r" \\") + "\n")
         f.write("\\bottomrule\n\\end{tabular}}\n"
-                "\\begin{tabnote}`Unadjusted' counts units with a two-sided $p$ below 0.05, and `Adjusted' applies the Benjamini--Hochberg procedure at 5\\% across the units of one share. "
+                "\\begin{tabnote}\\parfillskip=0pt plus 1fil\\relax `Unadjusted' counts units with a two-sided $p$ below 0.05, and `Adjusted' applies the Benjamini--Hochberg procedure at 5\\% across the units of one share. "
                 "A unit `cannot be flagged' in a direction when even the most extreme random gift in that direction (every maker drawing the same label) has an unadjusted $p$ of 0.05 or more. "
                 "The record draw gives each maker the label of a record drawn from other donors' gifts and the artist draw the label of a maker drawn from them, "
                 "matched to department and decade or pooled over the channel.\\end{tabnote}\n\\label{tab:s_size_null}\n\\end{table}\n")
