@@ -69,6 +69,11 @@ def summary(g, names):
             "pct_f": museum["pct_f"], "pct_nw": museum["pct_nw"],
             "art_pct_f": art["art_pct_f"], "art_pct_nw": art["art_pct_nw"],
             "six_contrib_f": museum["pct_f"] - rest["pct_f"], "six_contrib_nw": museum["pct_nw"] - rest["pct_nw"]}
+    # Abstract and Section 5.1: which units move a share of records by one point or more, and the largest
+    # record-level contribution of any other unit (units under 100 records cannot reach one point).
+    _rmax = c[["rf", "rn"]].abs().max(axis=1)
+    out_["units_one_point"] = "; ".join(sorted(_rmax[_rmax >= 1].index))
+    out_["other_max_r"] = float(_rmax.drop([u_ for u_ in (STERN, ROTH) if u_ in _rmax.index]).max())
     # Largest single-unit contribution at each count, and the Stern and Rothschild units at each count.
     for col in ("rf", "wf", "af", "rn", "wn", "an"):
         i = c[col].abs().idxmax()

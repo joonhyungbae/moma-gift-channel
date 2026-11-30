@@ -291,6 +291,12 @@ def main():
     put("SternWorkArtMaxAll", fdec(_sd[["stern_wf", "stern_af", "stern_wn", "stern_an"]].abs().max().max(), 2))
     assert _sd[["stern_wf", "stern_af", "stern_wn", "stern_an"]].abs().max().max() < 1 / 3  # abstract: 'under a third of a point'
     assert _sd[["roth_rn", "roth_wn", "roth_an"]].min().min() > 1  # abstract: 'more than one point at every count'
+    # Abstract, Section 5.1 and conclusion: only the Stern Collection and the Rothschild gift move a share of
+    # records by one point or more, each by about two points, and no other unit reaches one point under any definition.
+    assert _sd.loc["main", "units_one_point"] == "Judith Rothschild Foundation; Louis E. Stern Collection"
+    assert _sd["other_max_r"].max() < 1
+    assert 2 <= abs(_sd.loc["main", "stern_rn"]) <= 2.5 and 2 <= abs(_sd.loc["main", "stern_rf"]) <= 2.5 and 2 <= _sd.loc["main", "roth_rn"] <= 2.5
+    put("OtherMaxRecAll", fdec(_sd["other_max_r"].max(), 2))
     assert (_sd[["max_wf", "max_af"]].abs() < 1).all().all()        # no gift moves the female share by one point at the work or artist count
     assert (_sd[["roth_rn", "roth_wn", "roth_an"]] > 1).all().all()  # the Rothschild gift moves the non-Western share by more than one point at every count
     assert (_sd[["stern_wf", "stern_af", "stern_wn", "stern_an"]].abs().fillna(0) < 0.3).all().all()  # Stern nearly vanishes at work and artist counts
