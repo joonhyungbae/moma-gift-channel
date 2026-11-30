@@ -1054,7 +1054,7 @@ def main():
     rows = [[tex_escape(r["rule"]), fint(round(r["numerator"])), fint(round(r["denominator"])), fdec(r["pct_f"], 2)] for _, r in galt.iterrows()]
     write_table("rev_supp_gender_rules.tex", "Female share of the gift channel under alternative counting rules.",
                 ["Rule", "Numerator", "Denominator", r"\% female"], rows, r"p{0.62\textwidth}rrr", "tab:s_gender_rules")
-    rows = [[tex_escape(m[0].upper() + m[1:]), fint(v) if float(v) == int(float(v)) and float(v) > 100 else (fint(v) if float(v) == int(float(v)) else fdec(v, 2))] for m, v in gval.items()]
+    rows = [[tex_escape((m[0].upper() + m[1:]).replace("gift sample", "gift channel")), fint(v) if float(v) == int(float(v)) and float(v) > 100 else (fint(v) if float(v) == int(float(v)) else fdec(v, 2))] for m, v in gval.items()]
     write_table("rev_supp_gender_validation.tex", "MoMA's artist-gender field compared with Wikidata for artists linked to a Wikidata item.",
                 ["", "Value"], rows, r"p{0.7\textwidth}r", "tab:s_gender_validation")
 
