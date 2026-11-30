@@ -1,6 +1,6 @@
-# MoMA named-donor gifts by record, work, and artist, 1929-2024
+# Gifts to MoMA, counted donor by donor, 1929-2024
 
-Replication code and data for *Counting women and non-Western artists in MoMA's named-donor gifts by record, work, and artist, 1929-2024* (Museum Management and Curatorship).
+Replication code and data for *Women and non-Western artists in gifts to MoMA, counted donor by donor, 1929-2024* (Museum Management and Curatorship).
 
 The paper reads MoMA's donor-identified gift records donor by donor and counts
 each gift in three ways, as catalogue records, as works, and as distinct
